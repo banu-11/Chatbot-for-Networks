@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="header">
+  <div class="badge">Game 2 • Odd One Out</div>
+  <a href="/dyslexia/level1" class="btn secondary">Back</a>
+</div>
+<h2 class="title" style="font-size:32px;">Find the Odd One Out</h2>
+<p class="subtitle">Pick the letter or word that is different</p>
+<div class="actions" style="justify-content: space-between;">
+  <div class="badge">Player: <span id="playerLabel"></span></div>
+  <button id="playPrompt" class="btn">Hear Prompt 🔊</button>
+</div>
+<div id="grid" class="grid"></div>
+<div id="message" class="message"></div>
+<div class="actions" style="margin-top:12px;">
+  <button id="nextBtn" class="btn success" style="display:none;">Next Game ➡️</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const $ = UI.$;
+  const grid = $('#grid');
+  const msg = $('#message');
+  $('#playerLabel').textContent = UI.ensurePlayerName() || 'Guest';
+
+  let score = 0; let mistakes = 0; const startTime = Date.now();
+
+  const sets = [
+    // mostly same letters, one different
+    { items: ['A','A','A','B','A','A','A','A'], odd: 'B', prompt: 'Find the letter that is different' },
+    { items: ['CAT','CAT','DOG','CAT'], odd: 'DOG', prompt: 'Find the word that is different' },
+    { items: ['M','N','M','M','M','M','M','M'], odd: 'N', prompt: 'Tap the odd one out' },
+  ];
+  let current = null;
+
+  function startRound(){
+    current = sets[Math.floor(Math.random()*sets.length)];
+    grid.innerHTML = '';
+    current.items
+      .map((v, i) => ({ v, i }))
+      .sort(() => Math.random() - 0.5)
+      .forEach(({v}) => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.textContent = v;
+        tile.addEventListener('click', () => onPick(v, tile));
+        tile.addEventListener('mouseenter', () => TTS.speak(v));
+        grid.appendChild(tile);
+      });
+  }
+
+  function onPick(value, tile){
+    if (value === current.odd){
+      tile.classList.add('correct');
+      score += 5;
+      msg.textContent = 'Great Job!';
+      TTS.speakEncouragement('good');
+      setTimeout(async () => {
+        const player = UI.getPlayerName() || 'Guest';
+        const time_taken = (Date.now()-startTime)/1000;
+        await UI.postResult({
+          player_name: player,
+          game_name: 'Dyslexia-L1-Game2',
+          score,
+          time_taken,
+          mistakes,
+          session_id: UI.getSessionId()
+        });
+        $('#nextBtn').style.display = 'inline-block';
+      }, 400);
+    } else {
+      tile.classList.add('wrong');
+      mistakes += 1; score = Math.max(0, score - 1);
+      msg.textContent = 'Try Again!';
+      TTS.speakEncouragement('try');
+      setTimeout(() => tile.classList.remove('wrong'), 500);
+    }
+  }
+
+  document.getElementById('playPrompt').addEventListener('click', () => {
+    const text = current ? current.prompt : 'Find the odd one out';
+    TTS.speak(text);
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    window.location.href = '/dyslexia/level1/game3';
+  });
+
+  startRound();
+})();
+</script>
+{% endblock %}
