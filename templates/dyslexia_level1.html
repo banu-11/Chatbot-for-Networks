@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="header">
+  <div class="badge">Dyslexia • Level 1</div>
+  <a href="/modules" class="btn secondary">Back</a>
+</div>
+<h2 class="title" style="font-size:32px;">Level 1: Warm-up</h2>
+<p class="subtitle">Play three games in sequence</p>
+<div class="actions" style="margin-top:10px;">
+  <a class="btn large" href="/dyslexia/level1/game1">Start Game 1: Letter-Sound Match</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  // Start a fresh session for Level 1
+  const newId = 'sess_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  UI.setSessionId(newId);
+})();
+</script>
+{% endblock %}

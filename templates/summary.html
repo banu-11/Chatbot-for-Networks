@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="header">
+  <div class="badge">Level 1 • Summary</div>
+  <a href="/modules" class="btn secondary">Modules</a>
+</div>
+<h2 class="title" style="font-size:32px;">Your Progress</h2>
+<p class="subtitle">Great work! Here's how you did:</p>
+<div id="summary" class="message"></div>
+<div id="stars" class="stars"></div>
+<div class="actions" style="margin-top:14px;">
+  <a href="/dyslexia/level1" class="btn">Replay Level 1</a>
+  <button id="resetBtn" class="btn danger">Reset Progress</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(async function(){
+  const player = UI.ensurePlayerName() || 'Guest';
+  const res = await UI.fetchProgress(player);
+  const s = document.getElementById('summary');
+  if (!res.ok) { s.textContent = res.error || 'Error'; return; }
+  s.innerHTML = `Player: <b>${res.player_name}</b><br/>Games Played: <b>${res.games_played}</b><br/>Total Score: <b>${res.total_score}</b><br/>Mistakes: <b>${res.total_mistakes}</b>`;
+
+  const stars = document.getElementById('stars');
+  stars.innerHTML = '';
+  for (let i=0;i<5;i++){
+    const d = document.createElement('div');
+    d.className = 'star' + (i < res.stars ? '' : ' dim');
+    d.textContent = '⭐';
+    stars.appendChild(d);
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', async () => {
+    if (!confirm('Reset progress for ' + player + '?')) return;
+    const r = await fetch('/reset_progress', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player_name: player })
+    });
+    const j = await r.json();
+    UI.showToast(j.ok ? 'Progress reset' : 'Error');
+    if (j.ok) location.reload();
+  });
+})();
+</script>
+{% endblock %}

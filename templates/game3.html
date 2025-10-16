@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="header">
+  <div class="badge">Game 3 • Word Builder</div>
+  <a href="/dyslexia/level1" class="btn secondary">Back</a>
+</div>
+<h2 class="title" style="font-size:32px;">Build the Word</h2>
+<p class="subtitle">Tap letters to form the word</p>
+<div class="actions" style="justify-content: space-between;">
+  <div class="badge">Player: <span id="playerLabel"></span></div>
+  <button id="hearWord" class="btn">Hear Word 🔊</button>
+</div>
+<div id="slots" class="word-slots"></div>
+<div id="letters" class="letters"></div>
+<div id="message" class="message"></div>
+<div class="actions" style="margin-top:12px;">
+  <button id="finishBtn" class="btn success" style="display:none;">Finish ➡️</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const $ = UI.$;
+  $('#playerLabel').textContent = UI.ensurePlayerName() || 'Guest';
+
+  const words = ['CAT','SUN','HAT','DOG','BAT'];
+  let target = words[Math.floor(Math.random()*words.length)];
+  let picked = [];
+  let score = 0; let mistakes = 0; const startTime = Date.now();
+
+  const slots = document.getElementById('slots');
+  const letters = document.getElementById('letters');
+  const msg = document.getElementById('message');
+
+  function render(){
+    slots.innerHTML = '';
+    for (let i = 0; i < target.length; i++){
+      const s = document.createElement('div');
+      s.className = 'slot';
+      s.textContent = picked[i] || '';
+      slots.appendChild(s);
+    }
+
+    letters.innerHTML = '';
+    const pool = new Set(target.split(''));
+    while (pool.size < target.length + 3){
+      const l = String.fromCharCode(65 + Math.floor(Math.random()*26));
+      pool.add(l);
+    }
+    Array.from(pool)
+      .sort(() => Math.random()-0.5)
+      .forEach(l => {
+        const b = document.createElement('button');
+        b.className = 'letter-btn';
+        b.textContent = l;
+        b.addEventListener('click', () => onPick(l));
+        b.addEventListener('mouseenter', () => TTS.speakLetter(l));
+        letters.appendChild(b);
+      });
+  }
+
+  function onPick(l){
+    if (picked.length >= target.length) return;
+    const nextCorrect = target[picked.length];
+    if (l === nextCorrect){
+      picked.push(l);
+      score += 2;
+      msg.textContent = 'Nice!';
+      TTS.speakEncouragement('good');
+      if (picked.join('') === target){
+        // Completed
+        msg.textContent = 'Level Completed!';
+        score += 6;
+        TTS.speak('Level Completed!');
+        setTimeout(async () => {
+          const player = UI.getPlayerName() || 'Guest';
+          const time_taken = (Date.now()-startTime)/1000;
+          await UI.postResult({
+            player_name: player,
+            game_name: 'Dyslexia-L1-Game3',
+            score,
+            time_taken,
+            mistakes,
+            session_id: UI.getSessionId()
+          });
+          document.getElementById('finishBtn').style.display = 'inline-block';
+        }, 400);
+      }
+    } else {
+      mistakes += 1;
+      score = Math.max(0, score - 1);
+      msg.textContent = 'Try Again!';
+      TTS.speakEncouragement('try');
+    }
+    render();
+  }
+
+  document.getElementById('hearWord').addEventListener('click', () => {
+    TTS.speak(target);
+  });
+
+  document.getElementById('finishBtn').addEventListener('click', () => {
+    window.location.href = '/dyslexia/level1/summary';
+  });
+
+  render();
+})();
+</script>
+{% endblock %}

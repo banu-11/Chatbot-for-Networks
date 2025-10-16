@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="header">
+  <div class="badge">Game 1 • Letter-Sound Match</div>
+  <a href="/dyslexia/level1" class="btn secondary">Back</a>
+</div>
+<h2 class="title" style="font-size:32px;">Match the Letter and Sound</h2>
+<p class="subtitle">Tap the correct letter after listening!</p>
+<div class="actions" style="justify-content: space-between;">
+  <div class="badge">Player: <span id="playerLabel"></span></div>
+  <button id="playSound" class="btn">Play Sound 🔊</button>
+</div>
+<div id="grid" class="grid"></div>
+<div id="message" class="message"></div>
+<div class="actions" style="margin-top:12px;">
+  <button id="nextBtn" class="btn success" style="display:none;">Next Game ➡️</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  let target = null;
+  let score = 0;
+  let mistakes = 0;
+  const startTime = Date.now();
+
+  const $ = UI.$;
+  const grid = $('#grid');
+  const msg = $('#message');
+  $('#playerLabel').textContent = UI.ensurePlayerName() || 'Guest';
+
+  function pickNewRound(){
+    grid.innerHTML = '';
+    const opts = new Set();
+    while (opts.size < 8){
+      const l = letters[Math.floor(Math.random()*letters.length)];
+      opts.add(l);
+    }
+    const options = Array.from(opts);
+    target = options[Math.floor(Math.random() * options.length)];
+
+    options.forEach(l => {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.textContent = l;
+      tile.addEventListener('click', () => onPick(l, tile));
+      tile.addEventListener('mouseenter', () => TTS.speakLetter(l));
+      grid.appendChild(tile);
+    });
+  }
+
+  function onPick(letter, tile){
+    if (letter === target){
+      tile.classList.add('correct');
+      score += 5;
+      msg.textContent = 'Good Job!';
+      msg.classList.add('pulse');
+      TTS.speakEncouragement('good');
+      document.getElementById('playSound').disabled = true;
+      setTimeout(async () => {
+        // submit and show next button
+        const player = UI.getPlayerName() || 'Guest';
+        const time_taken = (Date.now()-startTime)/1000;
+        const res = await UI.postResult({
+          player_name: player,
+          game_name: 'Dyslexia-L1-Game1',
+          score,
+          time_taken,
+          mistakes,
+          session_id: UI.getSessionId()
+        });
+        $('#nextBtn').style.display = 'inline-block';
+      }, 500);
+    } else {
+      tile.classList.add('wrong');
+      mistakes += 1;
+      score = Math.max(0, score - 1);
+      msg.textContent = 'Try Again!';
+      TTS.speakEncouragement('try');
+      setTimeout(() => tile.classList.remove('wrong'), 500);
+    }
+  }
+
+  document.getElementById('playSound').addEventListener('click', () => {
+    if (!target) pickNewRound();
+    TTS.speakLetter(target);
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    window.location.href = '/dyslexia/level1/game2';
+  });
+
+  // initial round
+  pickNewRound();
+})();
+</script>
+{% endblock %}

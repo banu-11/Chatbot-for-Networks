@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="title">PRAVRDDHI</h1>
+<p class="subtitle">A Gamified Learning Platform</p>
+<div style="display:flex; gap:12px; justify-content:center; margin: 12px 0 20px;">
+  <input id="playerName" class="input" placeholder="Enter Player Name" style="max-width:360px;" />
+  <button id="saveName" class="btn success">Save Name</button>
+</div>
+<div class="actions">
+  <a class="btn large" href="/modules">Start Learning</a>
+</div>
+<div class="stars" style="margin-top: 18px;">
+  <div class="star">⭐</div>
+  <div class="star">⭐</div>
+  <div class="star">⭐</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const input = document.getElementById('playerName');
+  input.value = UI.getPlayerName();
+  document.getElementById('saveName').addEventListener('click', () => {
+    const name = input.value.trim();
+    if (!name) { UI.showToast('Please enter a name'); return; }
+    UI.setPlayerName(name);
+    TTS.speak(`Welcome ${name}!`, { rate: 0.95 });
+    UI.showToast('Name saved');
+  });
+</script>
+{% endblock %}
